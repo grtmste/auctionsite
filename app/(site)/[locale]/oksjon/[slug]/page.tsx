@@ -105,6 +105,7 @@ export default async function AuctionPage({
                   finalPrice: auction.finalPrice,
                   auctionEnd: auction.auctionEnd.toISOString(),
                   reserveMet: auction.reserveMet,
+                  phoneAuctionActive: auction.phoneAuctionActive,
                 }}
                 bids={bids}
                 viewer={{

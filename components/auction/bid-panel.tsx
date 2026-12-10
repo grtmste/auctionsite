@@ -31,6 +31,7 @@ interface BidPanelProps {
     finalPrice: number | null;
     auctionEnd: string;
     reserveMet: boolean;
+    phoneAuctionActive: boolean;
   };
   bids: SerializedBid[];
   viewer: { loggedIn: boolean; verified: boolean; userId?: string };
@@ -114,6 +115,14 @@ export function BidPanel({ auction, bids: initialBids, viewer }: BidPanelProps) 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [auction.id]);
 
+  function handleExpire() {
+    // Reflect the transition immediately so the phone-auction message (or ended
+    // state) shows the moment the timer hits zero; the delayed refresh lets the
+    // server pass the end time, run the transition and render the top banner.
+    setStatus(auction.phoneAuctionActive ? "PHONE_AUCTION" : "ENDED");
+    setTimeout(() => router.refresh(), 2500);
+  }
+
   async function placeBid() {
     setMessage(null);
     setSubmitting(true);
@@ -158,10 +167,7 @@ export function BidPanel({ auction, bids: initialBids, viewer }: BidPanelProps) 
         <div className="flex items-center justify-between">
           <StatusBadge status={status} />
           {isActive && (
-            <CountdownTimer
-              endsAt={auction.auctionEnd}
-              onExpire={() => router.refresh()}
-            />
+            <CountdownTimer endsAt={auction.auctionEnd} onExpire={handleExpire} />
           )}
         </div>
 
@@ -192,10 +198,13 @@ export function BidPanel({ auction, bids: initialBids, viewer }: BidPanelProps) 
           </p>
         )}
         {isPhone && (
-          <p className="mt-3 flex items-center gap-1.5 text-xs font-medium text-warning">
-            <Phone className="h-3.5 w-3.5" />
-            {t("auction.phoneAuctionBanner")}
-          </p>
+          <div className="mt-3 rounded-md border border-warning/40 bg-warning/10 p-3">
+            <p className="flex items-center gap-1.5 text-sm font-semibold text-warning">
+              <Phone className="h-4 w-4" />
+              {t("auction.phoneAuctionBanner")}
+            </p>
+            <p className="mt-1 text-xs text-warning/80">{t("auction.phoneAuctionNote")}</p>
+          </div>
         )}
         {!isActive && !isPhone && (
           <p className="mt-3 text-xs text-muted">

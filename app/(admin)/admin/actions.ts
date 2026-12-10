@@ -200,7 +200,15 @@ export async function relistAuction(id: string) {
     },
   });
 
+  // Hide the previous auction from the public site so there is no duplicate
+  // listing; it stays in the DB (and the relist-history chain) for reference.
+  await db.auction.update({
+    where: { id: source.id },
+    data: { hiddenFromPublic: true },
+  });
+
   revalidatePath("/admin/oksjonid");
+  revalidatePath("/");
   return { ok: true as const, id: created.id };
 }
 
