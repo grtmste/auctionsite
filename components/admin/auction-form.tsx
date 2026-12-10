@@ -26,8 +26,11 @@ import {
   autoTranslateAuctionFields,
   type AuctionFormInput,
 } from "@/app/(admin)/admin/actions";
+import type { ComboField } from "@/lib/field-options";
 
 const LANGS = ["et", "en", "ru", "lv", "lt"] as const;
+
+export type FieldOptionsMap = Partial<Record<ComboField, string[]>>;
 
 export interface AuctionFormValues {
   id?: string;
@@ -105,10 +108,12 @@ export function AuctionForm({
   initial,
   canAutoTranslate = false,
   vendors = [],
+  fieldOptions = {},
 }: {
   initial: AuctionFormValues;
   canAutoTranslate?: boolean;
   vendors?: { id: string; label: string }[];
+  fieldOptions?: FieldOptionsMap;
 }) {
   const router = useRouter();
   const [form, setForm] = useState<AuctionFormValues>(initial);
@@ -247,6 +252,36 @@ export function AuctionForm({
       />
     </div>
   );
+
+  // Combo field: free-typed input that also suggests previously saved values.
+  const combo = (
+    label: string,
+    key: ComboField,
+    props: React.InputHTMLAttributes<HTMLInputElement> = {}
+  ) => {
+    const listId = `af-list-${key}`;
+    const opts = fieldOptions[key] ?? [];
+    return (
+      <div>
+        <Label htmlFor={`af-${key}`}>{label}</Label>
+        <Input
+          id={`af-${key}`}
+          list={listId}
+          autoComplete="off"
+          value={form[key] as string}
+          onChange={(e) => set(key, e.target.value as never)}
+          {...props}
+        />
+        {opts.length > 0 && (
+          <datalist id={listId}>
+            {opts.map((o) => (
+              <option key={o} value={o} />
+            ))}
+          </datalist>
+        )}
+      </div>
+    );
+  };
 
   return (
     <div className="max-w-4xl space-y-8">
@@ -523,61 +558,27 @@ export function AuctionForm({
       {/* Vehicle attributes */}
       <section className="rounded-lg border border-border bg-surface p-5">
         <h2 className="mb-4 font-semibold">Sõiduki andmed</h2>
+        <p className="mb-4 -mt-2 text-xs text-muted">
+          Rippmenüüdesse salvestuvad varem lisatud väärtused automaatselt. Võid alati
+          ise uue väärtuse kirjutada.
+        </p>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {field("Mark *", "make", { placeholder: "nt Audi" })}
-          {field("Mudel *", "model", { placeholder: "nt A4 Cabriolet" })}
-          {field("Aasta", "year", { type: "number", min: 1900, max: 2100 })}
+          {combo("Mark *", "make", { placeholder: "nt Audi" })}
+          {combo("Mudel *", "model", { placeholder: "nt A4 Cabriolet" })}
+          {combo("Aasta", "year", { inputMode: "numeric", placeholder: "nt 2005" })}
           {field("Esmane reg. (nt 2005/03)", "firstRegDate")}
           {field("Reg nr", "regNumber")}
           {field("VIN-kood", "vinCode")}
-          <div>
-            <Label htmlFor="af-fuelType">Kütuse tüüp</Label>
-            <Select
-              id="af-fuelType"
-              value={form.fuelType}
-              onChange={(e) => set("fuelType", e.target.value)}
-            >
-              <option value="">—</option>
-              <option>Bensiin</option>
-              <option>Diisel</option>
-              <option>Elekter</option>
-              <option>Hübriid</option>
-              <option>Gaas</option>
-            </Select>
-          </div>
+          {combo("Kütuse tüüp", "fuelType", { placeholder: "nt Bensiin" })}
           {field("Mootorimaht (L)", "engineVolume", { type: "number", step: "0.1", min: 0 })}
           {field("Mootori võimsus (kW)", "enginePower", { type: "number", min: 0 })}
-          <div>
-            <Label htmlFor="af-gearbox">Käigukast</Label>
-            <Select
-              id="af-gearbox"
-              value={form.gearbox}
-              onChange={(e) => set("gearbox", e.target.value)}
-            >
-              <option value="">—</option>
-              <option>Manuaal</option>
-              <option>Automaat</option>
-              <option>Poolautomaat</option>
-            </Select>
-          </div>
-          <div>
-            <Label htmlFor="af-drivenAxle">Vedav sild</Label>
-            <Select
-              id="af-drivenAxle"
-              value={form.drivenAxle}
-              onChange={(e) => set("drivenAxle", e.target.value)}
-            >
-              <option value="">—</option>
-              <option>Esivedu</option>
-              <option>Tagavedu</option>
-              <option>4x4</option>
-            </Select>
-          </div>
+          {combo("Käigukast", "gearbox", { placeholder: "nt Manuaal" })}
+          {combo("Vedav sild", "drivenAxle", { placeholder: "nt Esivedu" })}
           {field("Odomeetri näit (km)", "odometer", { type: "number", min: 0 })}
-          {field("Kliima", "climateControl", { placeholder: "nt Kliimaautomaatik" })}
+          {combo("Kliima", "climateControl", { placeholder: "nt Kliimaautomaatik" })}
           {field("Istekohti", "seats", { type: "number", min: 0 })}
-          {field("Värv", "color")}
-          {field("Seisukord", "condition", { placeholder: "nt Kasutatud, avariiline" })}
+          {combo("Värv", "color", { placeholder: "nt Must" })}
+          {combo("Seisukord", "condition", { placeholder: "nt Kasutatud, avariiline" })}
         </div>
       </section>
 

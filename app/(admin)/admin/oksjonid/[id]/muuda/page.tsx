@@ -7,6 +7,7 @@ import {
 } from "@/components/admin/auction-form";
 import { translationAvailable } from "@/lib/translate";
 import { getVendorOptions } from "@/lib/vendors";
+import { getFieldOptions } from "@/lib/field-options";
 
 export const dynamic = "force-dynamic";
 
@@ -30,12 +31,13 @@ export default async function EditAuctionPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const [auction, vendors] = await Promise.all([
+  const [auction, vendors, fieldOptions] = await Promise.all([
     db.auction.findUnique({
       where: { id },
       include: { images: { orderBy: { sortOrder: "asc" } } },
     }),
     getVendorOptions(),
+    getFieldOptions(),
   ]);
   if (!auction) notFound();
 
@@ -93,6 +95,7 @@ export default async function EditAuctionPage({
         initial={initial}
         canAutoTranslate={translationAvailable()}
         vendors={vendors}
+        fieldOptions={fieldOptions}
       />
     </div>
   );

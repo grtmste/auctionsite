@@ -9,6 +9,7 @@ import { slugify } from "@/lib/utils";
 import { triggerAuctionEvent } from "@/lib/pusher";
 import { sendAuctionWonEmail } from "@/lib/email";
 import { localized } from "@/lib/utils";
+import { rememberFieldValues } from "@/lib/field-options";
 import type { AuctionStatus, AuctionType, InvoiceStatus, PhoneBidStatus, Role } from "@prisma/client";
 
 /* ------------------------------ Auctions ------------------------------ */
@@ -124,6 +125,19 @@ export async function saveAuction(input: AuctionFormInput) {
       })),
     });
   }
+
+  // Remember admin-entered values so they appear in future combo dropdowns.
+  await rememberFieldValues({
+    make: data.make,
+    model: data.model,
+    year: data.year ?? null,
+    color: data.color,
+    condition: data.condition,
+    climateControl: data.climateControl,
+    fuelType: data.fuelType,
+    gearbox: data.gearbox,
+    drivenAxle: data.drivenAxle,
+  });
 
   revalidatePath("/admin/oksjonid");
   return { ok: true, id: auctionId };
