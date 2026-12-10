@@ -559,6 +559,46 @@ export async function savePhoneBid(input: PhoneBidInput) {
 }
 
 /**
+ * Mark a bidder as "Loobus" (declined) without a new form entry: set their
+ * latest phone bid for this auction to DECLINED, or, if they have none yet,
+ * record one at their best online bid amount.
+ */
+export async function markBidderDeclined(input: {
+  auctionId: string;
+  userId: string;
+  name: string;
+  phone?: string | null;
+  fallbackAmount: number;
+}) {
+  const admin = await requireAdmin();
+  const existing = await db.phoneBid.findFirst({
+    where: { auctionId: input.auctionId, bidderUserId: input.userId },
+    orderBy: { createdAt: "desc" },
+  });
+  if (existing) {
+    await db.phoneBid.update({
+      where: { id: existing.id },
+      data: { status: "DECLINED" },
+    });
+  } else {
+    await db.phoneBid.create({
+      data: {
+        auctionId: input.auctionId,
+        bidderName: input.name,
+        bidderPhone: input.phone || null,
+        bidderUserId: input.userId,
+        amount: input.fallbackAmount,
+        status: "DECLINED",
+        recordedBy: admin.name ?? admin.email,
+      },
+    });
+  }
+  await syncPhoneBidToAuction(input.auctionId);
+  revalidatePath("/admin/telefonoksjon");
+  return { ok: true as const };
+}
+
+/**
  * Confirmed phone bids are public: the auction's current bid and the live
  * bid history reflect the best confirmed phone bid immediately.
  */

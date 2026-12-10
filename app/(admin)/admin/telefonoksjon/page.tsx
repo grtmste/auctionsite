@@ -172,6 +172,13 @@ export default async function PhoneAuctionPage({
               phoneAuctionEnd: selected.phoneAuctionEnd?.toISOString() ?? null,
             }}
             topBidders={topBidders}
+            onlineBids={selected.bids.map((bid) => ({
+              id: bid.id,
+              name: bid.user.name ?? bid.user.email,
+              email: bid.user.email,
+              amount: bid.amount,
+              createdAt: bid.createdAt.toISOString(),
+            }))}
             phoneBids={selected.phoneBids.map((bid) => ({
               id: bid.id,
               bidderName: bid.bidderName,

@@ -18,8 +18,13 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { formatCurrency, formatDateTime, toInitials } from "@/lib/utils";
-import { savePhoneBid, deletePhoneBid, closePhoneAuction } from "../actions";
+import { formatCurrency, formatDateTime, formatDateTimeShort, toInitials } from "@/lib/utils";
+import {
+  savePhoneBid,
+  deletePhoneBid,
+  closePhoneAuction,
+  markBidderDeclined,
+} from "../actions";
 import type { PhoneBidStatus } from "@prisma/client";
 
 const STATUS_LABELS: Record<PhoneBidStatus, string> = {
@@ -63,6 +68,14 @@ interface PhoneBidRow {
   createdAt: string;
 }
 
+interface OnlineBid {
+  id: string;
+  name: string;
+  email: string;
+  amount: number;
+  createdAt: string;
+}
+
 interface PhoneAuctionModuleProps {
   auction: {
     id: string;
@@ -73,6 +86,7 @@ interface PhoneAuctionModuleProps {
     phoneAuctionEnd: string | null;
   };
   topBidders: TopBidder[];
+  onlineBids: OnlineBid[];
   phoneBids: PhoneBidRow[];
 }
 
@@ -98,6 +112,7 @@ const EMPTY_EDITOR: EditorState = {
 export function PhoneAuctionModule({
   auction,
   topBidders,
+  onlineBids,
   phoneBids,
 }: PhoneAuctionModuleProps) {
   const router = useRouter();
@@ -158,6 +173,19 @@ export function PhoneAuctionModule({
     startTransition(async () => {
       await closePhoneAuction(auction.id);
       setCloseConfirm(false);
+      router.refresh();
+    });
+  }
+
+  function markDeclined(bidder: TopBidder) {
+    startTransition(async () => {
+      await markBidderDeclined({
+        auctionId: auction.id,
+        userId: bidder.userId,
+        name: bidder.name,
+        phone: bidder.phone,
+        fallbackAmount: bidder.amount,
+      });
       router.refresh();
     });
   }
@@ -274,21 +302,68 @@ export function PhoneAuctionModule({
                   {formatCurrency(bidder.amount)}
                 </TableCell>
                 <TableCell className="text-right">
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    onClick={() =>
-                      setEditor({
-                        ...EMPTY_EDITOR,
-                        bidderName: bidder.name,
-                        bidderPhone: bidder.phone ?? "",
-                        bidderUserId: bidder.userId,
-                      })
-                    }
-                  >
-                    <Plus className="h-3.5 w-3.5" />
-                    Lisa telefonipakkumine
-                  </Button>
+                  <div className="flex justify-end gap-2">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      disabled={pending}
+                      onClick={() => markDeclined(bidder)}
+                      title="Märgi loobunuks (uut kirjet ei lisata)"
+                    >
+                      Loobus
+                    </Button>
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      onClick={() =>
+                        setEditor({
+                          ...EMPTY_EDITOR,
+                          bidderName: bidder.name,
+                          bidderPhone: bidder.phone ?? "",
+                          bidderUserId: bidder.userId,
+                        })
+                      }
+                    >
+                      <Plus className="h-3.5 w-3.5" />
+                      Lisa telefonipakkumine
+                    </Button>
+                  </div>
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </div>
+
+      {/* Online bid history (all online bids made during the auction) */}
+      <div className="rounded-lg border border-border bg-surface">
+        <h3 className="border-b border-border px-5 py-3 font-semibold">
+          Online pakkumiste ajalugu ({onlineBids.length})
+        </h3>
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>Pakkuja</TableHead>
+              <TableHead>E-post</TableHead>
+              <TableHead>Summa</TableHead>
+              <TableHead>Aeg</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {onlineBids.length === 0 && (
+              <TableRow>
+                <TableCell colSpan={4} className="py-6 text-center text-muted">
+                  Online-pakkumisi ei olnud
+                </TableCell>
+              </TableRow>
+            )}
+            {onlineBids.map((bid) => (
+              <TableRow key={bid.id}>
+                <TableCell className="font-medium">{bid.name}</TableCell>
+                <TableCell className="text-muted">{bid.email}</TableCell>
+                <TableCell className="font-semibold">{formatCurrency(bid.amount)}</TableCell>
+                <TableCell className="whitespace-nowrap text-muted">
+                  {formatDateTimeShort(bid.createdAt)}
                 </TableCell>
               </TableRow>
             ))}
@@ -346,7 +421,7 @@ export function PhoneAuctionModule({
                   {bid.notes ?? "—"}
                 </TableCell>
                 <TableCell className="whitespace-nowrap text-muted">
-                  {formatDateTime(bid.createdAt)}
+                  {formatDateTimeShort(bid.createdAt)}
                 </TableCell>
                 <TableCell className="text-muted">{bid.recordedBy}</TableCell>
                 <TableCell>
