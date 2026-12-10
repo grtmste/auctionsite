@@ -58,6 +58,9 @@ export interface StaffBid {
   name: string;
   email: string | null;
   phone: string | null;
+  phone2: string | null;
+  /** Linked user account id, if the bidder has one (for linking to details). */
+  userId: string | null;
   amount: number;
   createdAt: string;
   channel: "WEB" | "PHONE";
@@ -79,7 +82,9 @@ export async function serializeStaffBids(auctionId: string): Promise<StaffBid[]>
     db.bid.findMany({
       where: { auctionId },
       orderBy: { amount: "desc" },
-      include: { user: { select: { name: true, email: true, phone: true } } },
+      include: {
+        user: { select: { id: true, name: true, email: true, phone: true, phone2: true } },
+      },
     }),
     db.phoneBid.findMany({
       where: { auctionId },
@@ -87,12 +92,26 @@ export async function serializeStaffBids(auctionId: string): Promise<StaffBid[]>
     }),
   ]);
 
+  // Resolve linked accounts for phone bids (for phone2 + account link).
+  const phoneUserIds = [
+    ...new Set(phoneBids.map((b) => b.bidderUserId).filter(Boolean) as string[]),
+  ];
+  const phoneUsers = phoneUserIds.length
+    ? await db.user.findMany({
+        where: { id: { in: phoneUserIds } },
+        select: { id: true, name: true, email: true, phone: true, phone2: true },
+      })
+    : [];
+  const phoneUserMap = new Map(phoneUsers.map((u) => [u.id, u]));
+
   const merged: StaffBid[] = [
     ...bids.map((bid) => ({
       id: bid.id,
       name: bid.user.name ?? bid.user.email,
       email: bid.user.email,
       phone: bid.user.phone,
+      phone2: bid.user.phone2,
+      userId: bid.user.id,
       amount: bid.amount,
       createdAt: bid.createdAt.toISOString(),
       channel: "WEB" as const,
@@ -100,18 +119,23 @@ export async function serializeStaffBids(auctionId: string): Promise<StaffBid[]>
       notes: null,
       recordedBy: null,
     })),
-    ...phoneBids.map((bid) => ({
-      id: bid.id,
-      name: bid.bidderName,
-      email: null,
-      phone: bid.bidderPhone,
-      amount: bid.amount,
-      createdAt: bid.createdAt.toISOString(),
-      channel: "PHONE" as const,
-      status: bid.status,
-      notes: bid.notes,
-      recordedBy: bid.recordedBy,
-    })),
+    ...phoneBids.map((bid) => {
+      const u = bid.bidderUserId ? phoneUserMap.get(bid.bidderUserId) : null;
+      return {
+        id: bid.id,
+        name: u?.name ?? bid.bidderName,
+        email: u?.email ?? null,
+        phone: bid.bidderPhone ?? u?.phone ?? null,
+        phone2: u?.phone2 ?? null,
+        userId: u?.id ?? null,
+        amount: bid.amount,
+        createdAt: bid.createdAt.toISOString(),
+        channel: "PHONE" as const,
+        status: bid.status,
+        notes: bid.notes,
+        recordedBy: bid.recordedBy,
+      };
+    }),
   ];
 
   merged.sort((a, b) => b.amount - a.amount);

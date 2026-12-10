@@ -211,12 +211,40 @@ export default async function AdminAuctionOverviewPage({
         </div>
       </div>
 
+      {/* Vehicle / product details */}
+      <div className="rounded-md border border-border bg-surface p-4">
+        <p className="mb-3 text-sm font-medium">Toote andmed</p>
+        <dl className="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
+          <DetailRow label="Tootenimetus" value={localized(auction.title, "et")} />
+          <DetailRow label="Numbrimärk" value={auction.regNumber} />
+          <DetailRow label="VIN-kood" value={auction.vinCode} />
+          <DetailRow label="Seisukord" value={auction.condition} />
+          <DetailRow
+            label="Käibemaks (KMS)"
+            value={
+              auction.vatPercent > 0
+                ? `${auction.vatPercent}% (käibemaksuga)`
+                : "0% (käibemaksuta / marginaalmaks)"
+            }
+          />
+        </dl>
+      </div>
+
       <div>
         <h2 className="mb-3 text-lg font-semibold">
           Pakkumiste ülevaade ({bids.length})
         </h2>
         <BidOverview bids={bids} invoiceAuctionId={auction.id} />
       </div>
+    </div>
+  );
+}
+
+function DetailRow({ label, value }: { label: string; value: string | null | undefined }) {
+  return (
+    <div className="flex justify-between gap-4 border-b border-border/60 py-1 last:border-0">
+      <dt className="text-muted">{label}</dt>
+      <dd className="text-right font-medium">{value?.trim() ? value : "—"}</dd>
     </div>
   );
 }

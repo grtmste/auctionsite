@@ -53,6 +53,24 @@ export function formatDate(date: Date | string, locale = "et"): string {
   }).format(d);
 }
 
+/** Compact numeric date + time, e.g. "08.09.2026 16:22" */
+export function formatDateTimeShort(date: Date | string): string {
+  const d = typeof date === "string" ? new Date(date) : date;
+  const datePart = new Intl.DateTimeFormat("et-EE", {
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+    timeZone: "Europe/Tallinn",
+  }).format(d);
+  const timePart = new Intl.DateTimeFormat("et-EE", {
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+    timeZone: "Europe/Tallinn",
+  }).format(d);
+  return `${datePart} ${timePart}`;
+}
+
 /** "Jaan Kask" -> "J.K." — bidder privacy on public pages */
 export function toInitials(name?: string | null): string {
   if (!name?.trim()) return "•.•.";

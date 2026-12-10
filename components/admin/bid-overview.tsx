@@ -10,7 +10,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { formatCurrency, formatDateTime } from "@/lib/utils";
+import { formatCurrency, formatDateTimeShort } from "@/lib/utils";
 import type { StaffBid } from "@/lib/bids";
 
 const PHONE_STATUS_LABELS: Record<string, string> = {
@@ -108,7 +108,17 @@ export function BidOverview({
               <TableRow key={`${bid.channel}-${bid.id}`}>
                 <TableCell className="text-muted">{index + 1}</TableCell>
                 <TableCell className="font-medium">
-                  {bid.name}
+                  {bid.userId ? (
+                    <Link
+                      href={`/admin/kasutajad?q=${encodeURIComponent(bid.email ?? bid.name)}`}
+                      className="hover:text-primary hover:underline"
+                      title="Vaata kasutaja andmeid"
+                    >
+                      {bid.name}
+                    </Link>
+                  ) : (
+                    bid.name
+                  )}
                   {bid.notes && (
                     <span className="mt-0.5 block text-xs font-normal text-muted">
                       {bid.notes}
@@ -119,7 +129,8 @@ export function BidOverview({
                   <div className="flex flex-col">
                     {bid.email && <span>{bid.email}</span>}
                     {bid.phone && <span>{bid.phone}</span>}
-                    {!bid.email && !bid.phone && "—"}
+                    {bid.phone2 && <span>{bid.phone2}</span>}
+                    {!bid.email && !bid.phone && !bid.phone2 && "—"}
                   </div>
                 </TableCell>
                 <TableCell>
@@ -137,7 +148,7 @@ export function BidOverview({
                   {formatCurrency(bid.amount)}
                 </TableCell>
                 <TableCell className="whitespace-nowrap text-sm text-muted">
-                  {formatDateTime(bid.createdAt)}
+                  {formatDateTimeShort(bid.createdAt)}
                 </TableCell>
                 <TableCell>
                   {bid.status ? (
