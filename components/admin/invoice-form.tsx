@@ -202,7 +202,7 @@ export function InvoiceForm({ initial }: { initial: InvoiceFormValues }) {
             <span>Ühik</span>
             <span className="text-right">Hind</span>
             <span className="text-right">KM %</span>
-            <span className="text-right">Summa</span>
+            <span className="text-right">Summa (km-ga)</span>
             <span />
           </div>
 
@@ -247,7 +247,11 @@ export function InvoiceForm({ initial }: { initial: InvoiceFormValues }) {
                 onChange={(e) => setLine(index, { vatRate: Number(e.target.value) })}
               />
               <div className="flex items-center justify-end px-1 text-sm font-medium tabular-nums">
-                {formatCurrency((Number(line.qty) || 0) * (Number(line.unitPrice) || 0))}
+                {formatCurrency(
+                  (Number(line.qty) || 0) *
+                    (Number(line.unitPrice) || 0) *
+                    (1 + (Number(line.vatRate) || 0) / 100),
+                )}
               </div>
               <button
                 type="button"

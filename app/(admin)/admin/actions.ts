@@ -1007,3 +1007,61 @@ export async function deleteInvoice(id: string) {
   revalidatePath("/admin/arved");
   return { ok: true };
 }
+
+/** Email the invoice PDF to the buyer with payment info in all five languages. */
+export async function emailInvoice(id: string) {
+  await requireAdmin();
+  const invoice = await db.invoice.findUnique({ where: { id } });
+  if (!invoice) return { ok: false as const, error: "NOT_FOUND" };
+  if (!invoice.buyerEmail) return { ok: false as const, error: "NO_EMAIL" };
+
+  const { getSettings } = await import("@/lib/settings");
+  const { renderInvoicePdf } = await import("@/lib/invoice-pdf");
+  const { computeTotals, parseLines } = await import("@/lib/invoices");
+  const settings = await getSettings();
+  const pdf = await renderInvoicePdf(invoice, settings as never);
+  const total = computeTotals(parseLines(invoice.lines)).gross;
+
+  const eur = new Intl.NumberFormat("et-EE", {
+    style: "currency",
+    currency: "EUR",
+  }).format(total);
+  const iban = settings.bank_iban || "";
+  const bank = settings.bank_name || "";
+  const seller = settings.business_name || "romu.ee";
+
+  // Payment line + thank-you in ET / EN / RU / LV / LT.
+  const blocks = [
+    `Arve nr ${invoice.number}. Tasumisele kuulub ${eur}, maksetähtaeg ${new Intl.DateTimeFormat("et-EE", { timeZone: "Europe/Tallinn" }).format(invoice.dueDate)}. Pank: ${bank}, IBAN: ${iban}, selgitusse arve number. Arve on manuses.`,
+    `Invoice no ${invoice.number}. Amount due ${eur}. Bank: ${bank}, IBAN: ${iban}, use the invoice number as the payment reference. The invoice is attached.`,
+    `Счёт № ${invoice.number}. К оплате ${eur}. Банк: ${bank}, IBAN: ${iban}, в назначении укажите номер счёта. Счёт во вложении.`,
+    `Rēķins nr ${invoice.number}. Apmaksai ${eur}. Banka: ${bank}, IBAN: ${iban}, maksājuma mērķī norādiet rēķina numuru. Rēķins pielikumā.`,
+    `Sąskaita nr ${invoice.number}. Mokėti ${eur}. Bankas: ${bank}, IBAN: ${iban}, paskirtyje nurodykite sąskaitos numerį. Sąskaita pridedama.`,
+  ];
+  const text = `${seller}\n\n${blocks.join("\n\n")}`;
+
+  if (process.env.AUTH_RESEND_KEY) {
+    const { Resend } = await import("resend");
+    const resend = new Resend(process.env.AUTH_RESEND_KEY);
+    try {
+      await resend.emails.send({
+        from: process.env.RESEND_FROM_EMAIL ?? "noreply@example.ee",
+        to: invoice.buyerEmail,
+        subject: `Arve nr ${invoice.number} · ${seller}`,
+        text,
+        attachments: [
+          {
+            filename: `Arve-${invoice.number}.pdf`,
+            content: Buffer.from(pdf).toString("base64"),
+          },
+        ],
+      });
+    } catch (error) {
+      console.error("Invoice email failed", error);
+      return { ok: false as const, error: "SEND_FAILED" };
+    }
+  } else {
+    console.log("[invoice email — no AUTH_RESEND_KEY]", invoice.buyerEmail, text);
+  }
+  return { ok: true as const };
+}

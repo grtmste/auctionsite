@@ -198,10 +198,6 @@ function InvoiceDocument({
             <Text style={styles.metaLabel}>Maksetähtaeg</Text>
             <Text style={styles.metaValue}>{dateEt(invoice.dueDate)}</Text>
           </View>
-          <View style={styles.metaItem}>
-            <Text style={styles.metaLabel}>Viitenumber</Text>
-            <Text style={styles.metaValue}>{invoice.number}</Text>
-          </View>
         </View>
 
         {/* Lines */}
@@ -211,7 +207,7 @@ function InvoiceDocument({
             <Text style={styles.colQty}>Kogus</Text>
             <Text style={styles.colPrice}>Hind</Text>
             <Text style={styles.colVat}>KM %</Text>
-            <Text style={styles.colSum}>Summa</Text>
+            <Text style={styles.colSum}>Summa (km-ga)</Text>
           </View>
           {lines.map((line, i) => (
             <View style={styles.tr} key={i}>
@@ -221,7 +217,9 @@ function InvoiceDocument({
               </Text>
               <Text style={styles.colPrice}>{eur(line.unitPrice)}</Text>
               <Text style={styles.colVat}>{line.vatRate}%</Text>
-              <Text style={styles.colSum}>{eur(lineTotal(line))}</Text>
+              <Text style={styles.colSum}>
+                {eur(lineTotal(line) * (1 + line.vatRate / 100))}
+              </Text>
             </View>
           ))}
         </View>

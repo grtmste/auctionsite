@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import Link from "next/link";
-import { Pencil, Trash2, FileDown } from "lucide-react";
+import { Pencil, Trash2, FileDown, Mail } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
@@ -14,7 +14,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { deleteInvoice } from "../actions";
+import { deleteInvoice, emailInvoice } from "../actions";
 import type { InvoiceStatus } from "@prisma/client";
 
 interface Row {
@@ -49,6 +49,8 @@ export function InvoicesTable({ invoices }: { invoices: Row[] }) {
   const [pending, startTransition] = useTransition();
   const target = invoices.find((i) => i.id === confirmId);
 
+  const [mailMsg, setMailMsg] = useState<string | null>(null);
+
   function remove() {
     if (!confirmId) return;
     startTransition(async () => {
@@ -57,8 +59,25 @@ export function InvoicesTable({ invoices }: { invoices: Row[] }) {
     });
   }
 
+  function sendEmail(id: string) {
+    setMailMsg(null);
+    startTransition(async () => {
+      const res = await emailInvoice(id);
+      setMailMsg(
+        res.ok
+          ? "Arve saadetud e-postiga."
+          : res.error === "NO_EMAIL"
+            ? "Ostjal puudub e-posti aadress."
+            : "Saatmine ebaõnnestus.",
+      );
+    });
+  }
+
   return (
     <div className="rounded-md border border-border bg-surface">
+      {mailMsg && (
+        <p className="border-b border-border px-4 py-2 text-sm text-primary">{mailMsg}</p>
+      )}
       <Table>
         <TableHeader>
           <TableRow>
@@ -98,6 +117,15 @@ export function InvoicesTable({ invoices }: { invoices: Row[] }) {
                       <FileDown className="h-4 w-4" />
                     </Button>
                   </a>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    title="Saada arve e-postiga"
+                    disabled={pending}
+                    onClick={() => sendEmail(inv.id)}
+                  >
+                    <Mail className="h-4 w-4" />
+                  </Button>
                   <Link href={`/admin/arved/${inv.id}/muuda`}>
                     <Button variant="ghost" size="icon" title="Muuda">
                       <Pencil className="h-4 w-4" />
