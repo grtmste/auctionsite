@@ -13,11 +13,11 @@ const registerSchema = z.object({
   name: z.string().min(1).max(200),
   phone: z.string().min(5).max(50),
   phone2: z.string().max(50).optional().nullable(),
-  personalId: z.string().max(50).optional().nullable(),
+  personalId: z.string().min(1).max(50),
+  address: z.string().min(1).max(300),
   company: z.string().max(200).optional().nullable(),
   regCode: z.string().max(50).optional().nullable(),
   vatNo: z.string().max(50).optional().nullable(),
-  address: z.string().max(300).optional().nullable(),
 });
 
 export async function POST(request: NextRequest) {

@@ -337,7 +337,7 @@ export function AuctionForm({
             >
               <option value="DRAFT">Mustand</option>
               <option value="ACTIVE">Aktiivne</option>
-              <option value="PHONE_AUCTION">Telefonoksjon</option>
+              <option value="PHONE_AUCTION">Telefonioksjon</option>
               <option value="ENDED">Lõppenud</option>
               <option value="SOLD">Müüdud</option>
               <option value="CANCELLED">Tühistatud</option>

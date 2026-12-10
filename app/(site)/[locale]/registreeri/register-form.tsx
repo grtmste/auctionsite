@@ -82,6 +82,15 @@ export function RegisterForm() {
           <Label htmlFor="reg-email">{t("email")}</Label>
           <Input id="reg-email" name="email" type="email" required autoComplete="email" />
         </div>
+        <div>
+          <Label htmlFor="reg-address">{t("address")}</Label>
+          <Input
+            id="reg-address"
+            name="address"
+            required
+            autoComplete="street-address"
+          />
+        </div>
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
             <Label htmlFor="reg-phone">{t("phone1")}</Label>
@@ -95,10 +104,8 @@ export function RegisterForm() {
           </div>
         </div>
         <div>
-          <Label htmlFor="reg-personalId">
-            {t("personalId")} <span className="text-muted">({t("optional")})</span>
-          </Label>
-          <Input id="reg-personalId" name="personalId" />
+          <Label htmlFor="reg-personalId">{t("personalId")}</Label>
+          <Input id="reg-personalId" name="personalId" required />
         </div>
 
         <div className="rounded-md border border-border/70 bg-background/40 p-4">
@@ -119,10 +126,6 @@ export function RegisterForm() {
                 <Label htmlFor="reg-vatNo">{t("vatNo")}</Label>
                 <Input id="reg-vatNo" name="vatNo" />
               </div>
-            </div>
-            <div>
-              <Label htmlFor="reg-address">{t("address")}</Label>
-              <Input id="reg-address" name="address" autoComplete="street-address" />
             </div>
           </div>
         </div>
