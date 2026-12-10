@@ -358,6 +358,17 @@ export async function setUserDisabled(userId: string, disabled: boolean) {
   return { ok: true };
 }
 
+/** "Must nimekiri": blacklisted users cannot place web or auto bids. */
+export async function setUserBlacklisted(userId: string, blacklisted: boolean) {
+  const admin = await requireAdmin();
+  if (userId === admin.id) {
+    return { ok: false, error: "SELF_BLACKLIST" };
+  }
+  await db.user.update({ where: { id: userId }, data: { blacklisted } });
+  revalidatePath("/admin/kasutajad");
+  return { ok: true };
+}
+
 /* ------------------------------ Settings ------------------------------ */
 
 export async function saveSettings(settings: Record<string, string>) {

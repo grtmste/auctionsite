@@ -21,16 +21,44 @@ model User {
   address       String?
   role          Role      @default(USER)
   disabled      Boolean   @default(false)
+  blacklisted   Boolean   @default(false) // "Must nimekiri" — blocked from bidding
   passwordHash  String?
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
   bids          Bid[]
+  autoBids      AutoBid[]
   sessions      Session[]
   accounts      Account[]
   vendorAuctions Auction[] @relation("VendorAuctions")
 
   @@index([role])
   @@index([createdAt])
+}
+
+/** A user's maximum (proxy) bid on an auction — the system auto-bids up to it. */
+model AutoBid {
+  id        String   @id @default(cuid())
+  auctionId String
+  userId    String
+  maxAmount Float
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  auction   Auction  @relation(fields: [auctionId], references: [id], onDelete: Cascade)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([auctionId, userId])
+  @@index([auctionId, maxAmount])
+}
+
+/** Admin-remembered values for auction form combo-boxes (make, model, …). */
+model FieldOption {
+  id        String   @id @default(cuid())
+  field     String // e.g. "make", "model", "color", "condition", "fuelType"
+  value     String
+  createdAt DateTime @default(now())
+
+  @@unique([field, value])
+  @@index([field])
 }
 
 enum Role {
@@ -118,6 +146,7 @@ model Auction {
   images             AuctionImage[]
   bids               Bid[]
   phoneBids          PhoneBid[]
+  autoBids           AutoBid[]
   createdAt          DateTime       @default(now())
   updatedAt          DateTime       @updatedAt
   createdBy          String

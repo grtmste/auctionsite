@@ -20,9 +20,9 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "UNAUTHORIZED" }, { status: 401 });
   }
 
-  // Only verified, enabled accounts may bid
+  // Only verified, enabled, non-blacklisted accounts may bid
   const user = await db.user.findUnique({ where: { id: session.user.id } });
-  if (!user || user.disabled) {
+  if (!user || user.disabled || user.blacklisted) {
     return NextResponse.json({ error: "UNAUTHORIZED" }, { status: 401 });
   }
   if (!user.emailVerified) {

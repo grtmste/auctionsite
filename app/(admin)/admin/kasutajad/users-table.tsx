@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { BadgeCheck, Ban, CheckCircle2, Pencil } from "lucide-react";
+import { BadgeCheck, Ban, CheckCircle2, Pencil, ShieldX } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
@@ -13,7 +13,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { setUserRole, verifyUser, setUserDisabled } from "../actions";
+import { setUserRole, verifyUser, setUserDisabled, setUserBlacklisted } from "../actions";
 import { EditUserDialog } from "./edit-user-dialog";
 import type { Role } from "@prisma/client";
 
@@ -44,6 +44,7 @@ interface Row {
   role: Role;
   verified: boolean;
   disabled: boolean;
+  blacklisted: boolean;
   bidCount: number;
   isSelf: boolean;
 }
@@ -75,6 +76,11 @@ export function UsersTable({ users }: { users: Row[] }) {
                 {user.disabled && (
                   <Badge variant="destructive" className="ml-2">
                     Blokeeritud
+                  </Badge>
+                )}
+                {user.blacklisted && (
+                  <Badge variant="destructive" className="ml-2">
+                    Must nimekiri
                   </Badge>
                 )}
               </TableCell>
@@ -145,6 +151,27 @@ export function UsersTable({ users }: { users: Row[] }) {
                         <Ban
                           className={
                             user.disabled ? "h-4 w-4 text-success" : "h-4 w-4 text-primary"
+                          }
+                        />
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        title={
+                          user.blacklisted
+                            ? "Eemalda mustast nimekirjast"
+                            : "Lisa musta nimekirja (blokeeri pakkumised)"
+                        }
+                        disabled={pending}
+                        onClick={() =>
+                          startTransition(() =>
+                            setUserBlacklisted(user.id, !user.blacklisted).then(() => {})
+                          )
+                        }
+                      >
+                        <ShieldX
+                          className={
+                            user.blacklisted ? "h-4 w-4 text-success" : "h-4 w-4 text-primary"
                           }
                         />
                       </Button>
