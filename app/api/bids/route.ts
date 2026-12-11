@@ -6,6 +6,7 @@ import { triggerAuctionEvent } from "@/lib/pusher";
 import { sendOutbidEmail } from "@/lib/email";
 import { localized } from "@/lib/utils";
 import { serializePublicBids } from "@/lib/bids";
+import { settleAutoBids } from "@/lib/autobid";
 
 export const dynamic = "force-dynamic";
 
@@ -88,32 +89,47 @@ export async function POST(request: NextRequest) {
         },
       });
 
-      return { auction, previousTop, nextBid: amount + increment };
+      // Let any standing proxy (max-limit) bids respond to this bid.
+      const settled = await settleAutoBids(tx, auctionId);
+      const finalPrice = settled.placed.length ? settled.finalPrice : amount;
+
+      return {
+        auction,
+        previousTop,
+        finalPrice,
+        finalTopUserId: settled.finalTopUserId ?? user.id,
+        nextBid: finalPrice + increment,
+      };
     });
 
     // Latest public bid history (web + confirmed phone bids, initials only)
     const serialized = await serializePublicBids(auctionId);
+    const finalPrice = result.finalPrice;
 
     await triggerAuctionEvent(auctionId, "bid-placed", {
-      amount,
+      amount: finalPrice,
       nextBid: result.nextBid,
       bids: serialized,
     });
 
-    // Outbid notification for the previous highest bidder
+    // Outbid notification for the previous highest bidder — but only if a proxy
+    // bid did not simply restore them as the top bidder.
     const { auction, previousTop } = result;
-    if (previousTop && previousTop.user.id !== user.id) {
+    if (
+      previousTop &&
+      previousTop.user.id !== result.finalTopUserId
+    ) {
       await sendOutbidEmail(
         previousTop.user.email,
         localized(auction.title, "et"),
-        amount,
+        finalPrice,
         auction.slug
       );
     }
 
     return NextResponse.json({
       ok: true,
-      amount,
+      amount: finalPrice,
       nextBid: result.nextBid,
       bids: serialized,
     });

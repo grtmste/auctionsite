@@ -138,7 +138,18 @@
     "youAreHighest": "Your bid is already the highest — you cannot outbid yourself",
     "placeBidAmount": "Place bid {amount}",
     "stepInfo": "The bid step is {step}",
-    "bidStep": "The bid must be exactly {amount}"
+    "bidStep": "The bid must be exactly {amount}",
+    "autoBidTitle": "Automatic bidding (maximum limit)",
+    "autoBidHelp": "Set your maximum amount. We'll bid for you automatically, raising only as much as needed up to your limit.",
+    "autoBidMaxLabel": "Your maximum (€)",
+    "autoBidSet": "Set limit",
+    "autoBidUpdate": "Update limit",
+    "autoBidActive": "Active limit: {amount}",
+    "autoBidCancel": "Cancel limit",
+    "autoBidSaved": "Automatic bid limit saved.",
+    "autoBidRemoved": "Limit removed.",
+    "autoBidTooLow": "Maximum must be at least {amount}",
+    "autoBidError": "Could not save the limit. Please try again."
   },
   "status": {
     "DRAFT": "Draft",

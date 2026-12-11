@@ -3,9 +3,11 @@
 import { useEffect, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
-import { Gavel, Globe, Phone, TriangleAlert } from "lucide-react";
+import { Gavel, Globe, Phone, TriangleAlert, Zap } from "lucide-react";
 import { Link } from "@/i18n/navigation";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { formatCurrency, formatDateTime, cn } from "@/lib/utils";
 import { getPusherClient } from "@/lib/pusher-client";
 import { CountdownTimer } from "./countdown-timer";
@@ -35,9 +37,16 @@ interface BidPanelProps {
   };
   bids: SerializedBid[];
   viewer: { loggedIn: boolean; verified: boolean; userId?: string };
+  /** The current user's standing proxy-bid maximum for this auction, if any. */
+  autoBidMax?: number | null;
 }
 
-export function BidPanel({ auction, bids: initialBids, viewer }: BidPanelProps) {
+export function BidPanel({
+  auction,
+  bids: initialBids,
+  viewer,
+  autoBidMax = null,
+}: BidPanelProps) {
   const t = useTranslations();
   const locale = useLocale();
   const router = useRouter();
@@ -47,6 +56,11 @@ export function BidPanel({ auction, bids: initialBids, viewer }: BidPanelProps) 
   const [bids, setBids] = useState(initialBids);
   const [submitting, setSubmitting] = useState(false);
   const [message, setMessage] = useState<{ type: "success" | "error"; text: string } | null>(null);
+
+  // Proxy (auto) bidding: the user's hidden maximum limit.
+  const [autoMax, setAutoMax] = useState<number | null>(autoBidMax);
+  const [autoInput, setAutoInput] = useState("");
+  const [autoBusy, setAutoBusy] = useState(false);
 
   // Bids advance in fixed steps set by the admin
   const nextBid = (currentBid ?? auction.startingPrice) + auction.bidIncrement;
@@ -161,6 +175,67 @@ export function BidPanel({ auction, bids: initialBids, viewer }: BidPanelProps) 
     }
   }
 
+  async function saveAutoBid() {
+    const max = Number(autoInput.replace(",", "."));
+    if (!Number.isFinite(max) || max <= 0) {
+      setMessage({ type: "error", text: t("bid.autoBidTooLow", { amount: formatCurrency(nextBid) }) });
+      return;
+    }
+    setMessage(null);
+    setAutoBusy(true);
+    try {
+      const res = await fetch("/api/autobid", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ auctionId: auction.id, maxAmount: max }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        const text =
+          data.error === "MAX_TOO_LOW"
+            ? t("bid.autoBidTooLow", { amount: formatCurrency(data.minMax ?? nextBid) })
+            : data.error === "NOT_ACTIVE"
+              ? t("bid.auctionNotActive")
+              : data.error === "NOT_VERIFIED"
+                ? t("bid.verifyToBid")
+                : t("bid.autoBidError");
+        setMessage({ type: "error", text });
+        return;
+      }
+      setAutoMax(data.maxAmount);
+      setAutoInput("");
+      if (typeof data.amount === "number") setCurrentBid(data.amount);
+      if (data.bids) setBids(data.bids);
+      setMessage({ type: "success", text: t("bid.autoBidSaved") });
+    } catch {
+      setMessage({ type: "error", text: t("bid.autoBidError") });
+    } finally {
+      setAutoBusy(false);
+    }
+  }
+
+  async function cancelAutoBid() {
+    setMessage(null);
+    setAutoBusy(true);
+    try {
+      const res = await fetch("/api/autobid", {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ auctionId: auction.id }),
+      });
+      if (!res.ok) {
+        setMessage({ type: "error", text: t("bid.autoBidError") });
+        return;
+      }
+      setAutoMax(null);
+      setMessage({ type: "success", text: t("bid.autoBidRemoved") });
+    } catch {
+      setMessage({ type: "error", text: t("bid.autoBidError") });
+    } finally {
+      setAutoBusy(false);
+    }
+  }
+
   return (
     <div className="space-y-5">
       <div className="rounded-lg border border-border bg-surface p-5">
@@ -242,6 +317,57 @@ export function BidPanel({ auction, bids: initialBids, viewer }: BidPanelProps) 
                   })}
                 </p>
                 <p className="text-center text-xs text-muted">{t("bid.mustBe18")}</p>
+
+                {/* Proxy (automatic) bidding with a hidden maximum limit */}
+                <div className="mt-2 rounded-md border border-border bg-background p-3">
+                  <p className="flex items-center gap-1.5 text-sm font-semibold">
+                    <Zap className="h-4 w-4 text-primary" />
+                    {t("bid.autoBidTitle")}
+                  </p>
+                  <p className="mt-1 text-xs text-muted">{t("bid.autoBidHelp")}</p>
+
+                  {autoMax != null && (
+                    <p className="mt-2 rounded bg-primary/10 px-2 py-1 text-sm font-medium text-primary">
+                      {t("bid.autoBidActive", { amount: formatCurrency(autoMax) })}
+                    </p>
+                  )}
+
+                  <div className="mt-2 space-y-2">
+                    <Label htmlFor="autoMax" className="text-xs">
+                      {t("bid.autoBidMaxLabel")}
+                    </Label>
+                    <div className="flex gap-2">
+                      <Input
+                        id="autoMax"
+                        type="number"
+                        inputMode="decimal"
+                        min={nextBid}
+                        step="1"
+                        placeholder={String(nextBid)}
+                        value={autoInput}
+                        onChange={(e) => setAutoInput(e.target.value)}
+                      />
+                      <Button
+                        type="button"
+                        variant="secondary"
+                        disabled={autoBusy || autoInput.trim() === ""}
+                        onClick={saveAutoBid}
+                      >
+                        {autoMax != null ? t("bid.autoBidUpdate") : t("bid.autoBidSet")}
+                      </Button>
+                    </div>
+                    {autoMax != null && (
+                      <button
+                        type="button"
+                        onClick={cancelAutoBid}
+                        disabled={autoBusy}
+                        className="text-xs text-muted underline hover:text-primary disabled:opacity-50"
+                      >
+                        {t("bid.autoBidCancel")}
+                      </button>
+                    )}
+                  </div>
+                </div>
               </div>
             )}
             {message && (

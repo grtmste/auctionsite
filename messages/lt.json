@@ -138,7 +138,18 @@
     "youAreHighest": "Jūsų statymas jau didžiausias — savęs perstatyti negalima",
     "placeBidAmount": "Pateikti statymą {amount}",
     "stepInfo": "Statymo žingsnis: {step}",
-    "bidStep": "Statymas turi būti lygiai {amount}"
+    "bidStep": "Statymas turi būti lygiai {amount}",
+    "autoBidTitle": "Automatinis siūlymas (maksimali riba)",
+    "autoBidHelp": "Nurodykite savo maksimalią sumą. Sistema siūlys už jus automatiškai, keldama tik tiek, kiek reikia, iki jūsų ribos.",
+    "autoBidMaxLabel": "Jūsų maksimumas (€)",
+    "autoBidSet": "Nustatyti ribą",
+    "autoBidUpdate": "Atnaujinti ribą",
+    "autoBidActive": "Aktyvi riba: {amount}",
+    "autoBidCancel": "Atšaukti ribą",
+    "autoBidSaved": "Automatinio siūlymo riba išsaugota.",
+    "autoBidRemoved": "Riba pašalinta.",
+    "autoBidTooLow": "Maksimumas turi būti bent {amount}",
+    "autoBidError": "Nepavyko išsaugoti ribos. Bandykite dar kartą."
   },
   "status": {
     "DRAFT": "Juodraštis",

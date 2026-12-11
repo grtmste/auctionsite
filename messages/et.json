@@ -138,7 +138,18 @@
     "youAreHighest": "Sinu pakkumine on juba parim — ennast üle pakkuda ei saa",
     "placeBidAmount": "Tee pakkumine {amount}",
     "stepInfo": "Pakkumise samm on {step}",
-    "bidStep": "Pakkumine peab olema täpselt {amount}"
+    "bidStep": "Pakkumine peab olema täpselt {amount}",
+    "autoBidTitle": "Automaatpakkumine (maksimaalne limiit)",
+    "autoBidHelp": "Määra oma maksimumsumma. Süsteem pakub sinu eest automaatselt, tõstes pakkumist vaid nii palju kui vaja, kuni sinu limiidini.",
+    "autoBidMaxLabel": "Sinu maksimum (€)",
+    "autoBidSet": "Määra limiit",
+    "autoBidUpdate": "Uuenda limiiti",
+    "autoBidActive": "Aktiivne limiit: {amount}",
+    "autoBidCancel": "Tühista limiit",
+    "autoBidSaved": "Automaatpakkumise limiit salvestatud.",
+    "autoBidRemoved": "Limiit eemaldatud.",
+    "autoBidTooLow": "Maksimum peab olema vähemalt {amount}",
+    "autoBidError": "Limiidi salvestamine ebaõnnestus. Proovi uuesti."
   },
   "status": {
     "DRAFT": "Mustand",

@@ -138,7 +138,18 @@
     "youAreHighest": "Jūsu likme jau ir augstākā — sevi pārsolīt nevar",
     "placeBidAmount": "Izdarīt likmi {amount}",
     "stepInfo": "Likmes solis ir {step}",
-    "bidStep": "Likmei jābūt tieši {amount}"
+    "bidStep": "Likmei jābūt tieši {amount}",
+    "autoBidTitle": "Automātiskā solīšana (maksimālais limits)",
+    "autoBidHelp": "Norādiet savu maksimālo summu. Sistēma solīs jūsu vietā automātiski, paaugstinot tikai tik, cik nepieciešams, līdz jūsu limitam.",
+    "autoBidMaxLabel": "Jūsu maksimums (€)",
+    "autoBidSet": "Iestatīt limitu",
+    "autoBidUpdate": "Atjaunināt limitu",
+    "autoBidActive": "Aktīvais limits: {amount}",
+    "autoBidCancel": "Atcelt limitu",
+    "autoBidSaved": "Automātiskās solīšanas limits saglabāts.",
+    "autoBidRemoved": "Limits noņemts.",
+    "autoBidTooLow": "Maksimumam jābūt vismaz {amount}",
+    "autoBidError": "Neizdevās saglabāt limitu. Lūdzu, mēģiniet vēlreiz."
   },
   "status": {
     "DRAFT": "Melnraksts",

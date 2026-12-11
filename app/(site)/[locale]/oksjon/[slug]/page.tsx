@@ -4,6 +4,7 @@ import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { Pencil } from "lucide-react";
 import { auth } from "@/lib/auth";
+import { db } from "@/lib/db";
 import { getAuctionBySlug } from "@/lib/auctions";
 import { runStatusTransitions } from "@/lib/auction-status";
 import { serializePublicBids } from "@/lib/bids";
@@ -53,6 +54,18 @@ export default async function AuctionPage({
   const bids = await serializePublicBids(auction.id);
   const effectiveCurrentBid =
     Math.max(auction.currentBid ?? 0, bids[0]?.amount ?? 0) || null;
+
+  // The signed-in viewer's standing proxy-bid limit for this auction, if any.
+  const autoBidMax = session?.user?.id
+    ? (
+        await db.autoBid.findUnique({
+          where: {
+            auctionId_userId: { auctionId: auction.id, userId: session.user.id },
+          },
+          select: { maxAmount: true },
+        })
+      )?.maxAmount ?? null
+    : null;
 
   const customAttributes = Array.isArray(auction.customAttributes)
     ? (auction.customAttributes as { key: string; value: string }[])
@@ -113,6 +126,7 @@ export default async function AuctionPage({
                   verified: Boolean(session?.user?.verified),
                   userId: session?.user?.id,
                 }}
+                autoBidMax={autoBidMax}
               />
             </div>
           </div>
