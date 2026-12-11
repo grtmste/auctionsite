@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Globe, Phone, FileText } from "lucide-react";
+import { Globe, Phone, FileText, FileSpreadsheet, FileDown } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -88,6 +88,34 @@ export function BidOverview({
           </Link>
         )}
       </div>
+
+      {canInvoice && (
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="text-sm text-muted">
+            Kokku {bids.length} pakkumist (online + telefon).
+          </p>
+          <div className="flex gap-2">
+            <a
+              href={`/api/oksjonid/${invoiceAuctionId}/pakkumised?format=xlsx`}
+              download
+            >
+              <Button variant="secondary" size="sm">
+                <FileSpreadsheet className="h-4 w-4" />
+                Ekspordi Excel
+              </Button>
+            </a>
+            <a
+              href={`/api/oksjonid/${invoiceAuctionId}/pakkumised?format=pdf`}
+              download
+            >
+              <Button variant="secondary" size="sm">
+                <FileDown className="h-4 w-4" />
+                Ekspordi PDF
+              </Button>
+            </a>
+          </div>
+        </div>
+      )}
 
       <div className="overflow-x-auto rounded-md border border-border bg-surface">
         <Table>
